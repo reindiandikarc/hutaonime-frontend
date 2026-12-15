@@ -4,7 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/../../app/bootstrap.php';
 
 /**
- * Proxy media same-origin: api/sakuranime-proxy.php?... -> {backend}/api/v1/proxy?...
+ * Proxy media same-origin: api/hutaonime-proxy.php?... -> {backend}/api/v1/proxy?...
  *
  * - Hanya GET/HEAD. POST ditolak (405).
  * - Target SELALU {backend}/api/v1/proxy; tidak pernah URL arbitrer.
@@ -15,7 +15,7 @@ require __DIR__ . '/../../app/bootstrap.php';
  * - Redirect tidak diikuti. Verifikasi TLS selalu aktif.
  */
 
-function sakuranime_proxy_fail(int $status, string $msg): never
+function hutaonime_proxy_fail(int $status, string $msg): never
 {
     while (ob_get_level() > 0) {
         @ob_end_clean();
@@ -34,10 +34,10 @@ if (function_exists('wajib_akses_api')) {
 $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 if ($method !== 'GET' && $method !== 'HEAD') {
     header('Allow: GET, HEAD');
-    sakuranime_proxy_fail(405, 'Method tidak diizinkan');
+    hutaonime_proxy_fail(405, 'Method tidak diizinkan');
 }
 if (!function_exists('curl_init')) {
-    sakuranime_proxy_fail(500, 'Ekstensi PHP cURL diperlukan untuk Hutaonime proxy');
+    hutaonime_proxy_fail(500, 'Ekstensi PHP cURL diperlukan untuk Hutaonime proxy');
 }
 
 // Susun ulang query hanya dari parameter yang diizinkan, nilai dipertahankan mentah (tanpa decode/encode ulang).
@@ -55,10 +55,10 @@ foreach (explode('&', (string) ($_SERVER['QUERY_STRING'] ?? '')) as $part) {
     $pairs[] = $name . '=' . substr($part, $eq + 1);
 }
 if (!$pairs) {
-    sakuranime_proxy_fail(400, 'Parameter proxy tidak valid');
+    hutaonime_proxy_fail(400, 'Parameter proxy tidak valid');
 }
 
-$target = sakuranime_backend_url() . '/api/v1/proxy?' . implode('&', $pairs);
+$target = hutaonime_backend_url() . '/api/v1/proxy?' . implode('&', $pairs);
 
 $reqHeaders = [];
 $range = $_SERVER['HTTP_RANGE'] ?? '';
@@ -85,7 +85,7 @@ while (ob_get_level() > 0) {
 
 $ch = curl_init($target);
 if ($ch === false) {
-    sakuranime_proxy_fail(500, 'curl_init gagal');
+    hutaonime_proxy_fail(500, 'curl_init gagal');
 }
 
 $forward = [
@@ -168,7 +168,7 @@ curl_setopt_array($ch, [
     },
 ]);
 
-sakuranime_apply_curl_tls($ch);
+hutaonime_apply_curl_tls($ch);
 
 $ok = curl_exec($ch);
 $curlError = curl_error($ch);
@@ -177,25 +177,25 @@ curl_close($ch);
 if ($ok === false) {
     if (!$sent && $mode !== 'playlist') {
         error_log('Hutaonime proxy error: ' . $curlError);
-        sakuranime_proxy_fail(502, 'Hutaonime proxy: backend tidak terjangkau');
+        hutaonime_proxy_fail(502, 'Hutaonime proxy: backend tidak terjangkau');
     }
     if ($mode !== 'playlist') {
         exit; // body sudah mulai dikirim; putus saja
     }
     if (strlen($buffer) > $maxPlaylist) {
-        sakuranime_proxy_fail(502, 'Playlist terlalu besar');
+        hutaonime_proxy_fail(502, 'Playlist terlalu besar');
     }
 }
 
 if ($mode === 'playlist') {
     // PENTING: URI di dalam playlist di-resolve oleh hls.js terhadap URL playlist ini
-    // (.../api/sakuranime-proxy.php?...), BUKAN terhadap halaman. Link relatif
-    // "api/sakuranime-proxy.php" akan menjadi ".../api/api/sakuranime-proxy.php" (404) dan
+    // (.../api/hutaonime-proxy.php?...), BUKAN terhadap halaman. Link relatif
+    // "api/hutaonime-proxy.php" akan menjadi ".../api/api/hutaonime-proxy.php" (404) dan
     // memunculkan levelLoadError. Jadi tulis sebagai path absolut-origin milik skrip ini.
     $selfPath = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
     if ($selfPath === '' || $selfPath[0] !== '/' || preg_match('#^[A-Za-z0-9/_.~%\-]+$#', $selfPath) !== 1) {
         // Fallback aman: nama file saja, ter-resolve ke folder yang sama dengan playlist.
-        $selfPath = basename((string) ($_SERVER['SCRIPT_NAME'] ?? 'sakuranime-proxy.php'));
+        $selfPath = basename((string) ($_SERVER['SCRIPT_NAME'] ?? 'hutaonime-proxy.php'));
     }
     $lines = preg_split('/\r\n|\n|\r/', $buffer) ?: [];
     foreach ($lines as $i => $ln) {
@@ -204,10 +204,10 @@ if ($mode === 'playlist') {
         }
         if ($ln[0] === '#') {
             $lines[$i] = preg_replace_callback('/URI="([^"]*)"/', static function (array $m) use ($selfPath): string {
-                return 'URI="' . sakuranime_rewrite_proxy_urls($m[1], $selfPath) . '"';
+                return 'URI="' . hutaonime_rewrite_proxy_urls($m[1], $selfPath) . '"';
             }, $ln) ?? $ln;
         } else {
-            $lines[$i] = (string) sakuranime_rewrite_proxy_urls(trim($ln), $selfPath);
+            $lines[$i] = (string) hutaonime_rewrite_proxy_urls(trim($ln), $selfPath);
         }
     }
     $out = implode("\n", $lines);

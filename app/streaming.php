@@ -8,19 +8,19 @@ declare(strict_types=1);
  *   POST /api/v1/anilist   GET /api/v1/anime/{id}   GET /api/v1/anime/{id}/episodes
  *   POST /api/v1/stream    GET /api/v1/servers      GET /api/v1/proxy
  *
- * URL backend (urutan): SAKURANIME_BACKEND_URL, ANIRAKU_BACKEND_URL,
- * $config['sakuranime_backend_url'], $config['aniraku_backend_url'],
- * $config['sakuranime.backend_url'], default http://127.0.0.1:43211.
+ * URL backend (urutan): HUTAONIME_BACKEND_URL, ANIRAKU_BACKEND_URL,
+ * $config['hutaonime_backend_url'], $config['aniraku_backend_url'],
+ * $config['hutaonime.backend_url'], default http://127.0.0.1:43211.
  *
  * Tidak ada secret di file ini. TLS verification TIDAK PERNAH dimatikan.
  */
 
-const SAKURANIME_BRAND = 'Hutaonime';
-const SAKURANIME_PROXY_PATH = '/api/v1/proxy';
-const SAKURANIME_LOCAL_PROXY = 'api/sakuranime-proxy.php';
+const HUTAONIME_BRAND = 'Hutaonime';
+const HUTAONIME_PROXY_PATH = '/api/v1/proxy';
+const HUTAONIME_LOCAL_PROXY = 'api/hutaonime-proxy.php';
 
 /** Baca nilai config tanpa error bila config() belum dimuat. */
-function sakuranime_cfg(string $key): ?string
+function hutaonime_cfg(string $key): ?string
 {
     if (!function_exists('config')) {
         return null;
@@ -29,32 +29,32 @@ function sakuranime_cfg(string $key): ?string
     return is_string($v) && trim($v) !== '' ? trim($v) : null;
 }
 
-function sakuranime_env(string $key): ?string
+function hutaonime_env(string $key): ?string
 {
     $v = getenv($key);
     return is_string($v) && trim($v) !== '' ? trim($v) : null;
 }
 
-function sakuranime_backend_url(): string
+function hutaonime_backend_url(): string
 {
-    $url = sakuranime_env('SAKURANIME_BACKEND_URL')
-        ?? sakuranime_env('ANIRAKU_BACKEND_URL')
-        ?? sakuranime_cfg('sakuranime_backend_url')
-        ?? sakuranime_cfg('aniraku_backend_url')
-        ?? sakuranime_cfg('sakuranime.backend_url')
+    $url = hutaonime_env('HUTAONIME_BACKEND_URL')
+        ?? hutaonime_env('ANIRAKU_BACKEND_URL')
+        ?? hutaonime_cfg('hutaonime_backend_url')
+        ?? hutaonime_cfg('aniraku_backend_url')
+        ?? hutaonime_cfg('hutaonime.backend_url')
         ?? 'http://127.0.0.1:43211';
     return rtrim($url, '/');
 }
 
-function sakuranime_backend_host(): string
+function hutaonime_backend_host(): string
 {
-    $host = parse_url(sakuranime_backend_url(), PHP_URL_HOST);
+    $host = parse_url(hutaonime_backend_url(), PHP_URL_HOST);
     return is_string($host) ? strtolower($host) : '';
 }
 
-function sakuranime_backend_port(): int
+function hutaonime_backend_port(): int
 {
-    $parts = parse_url(sakuranime_backend_url());
+    $parts = parse_url(hutaonime_backend_url());
     if (!is_array($parts)) {
         return 0;
     }
@@ -65,9 +65,9 @@ function sakuranime_backend_port(): int
 }
 
 /** Path CA bundle untuk cURL (explicit -> app/ca/ca-bundle.pem). */
-function sakuranime_ca_info(): ?string
+function hutaonime_ca_info(): ?string
 {
-    $explicit = sakuranime_env('SAKURANIME_CAINFO') ?? sakuranime_env('CURL_CA_BUNDLE') ?? sakuranime_cfg('sakuranime_cainfo');
+    $explicit = hutaonime_env('HUTAONIME_CAINFO') ?? hutaonime_env('CURL_CA_BUNDLE') ?? hutaonime_cfg('hutaonime_cainfo');
     if ($explicit !== null && is_file($explicit)) {
         return $explicit;
     }
@@ -79,11 +79,11 @@ function sakuranime_ca_info(): ?string
  * Terapkan TLS aman ke handle cURL. Verifikasi sertifikat selalu aktif.
  * @param \CurlHandle $ch
  */
-function sakuranime_apply_curl_tls($ch): void
+function hutaonime_apply_curl_tls($ch): void
 {
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
     curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
-    $ca = sakuranime_ca_info();
+    $ca = hutaonime_ca_info();
     if ($ca !== null) {
         curl_setopt($ch, CURLOPT_CAINFO, $ca);
     }
@@ -100,12 +100,12 @@ function sakuranime_apply_curl_tls($ch): void
  * @param array<string,mixed>|null $payload
  * @return array{ok:bool,status:int,data:?array,error:?string}
  */
-function sakuranime_http_json(string $method, string $path, ?array $payload = null, int $timeout = 45): array
+function hutaonime_http_json(string $method, string $path, ?array $payload = null, int $timeout = 45): array
 {
     if (!function_exists('curl_init')) {
         return ['ok' => false, 'status' => 0, 'data' => null, 'error' => 'Ekstensi PHP cURL tidak aktif'];
     }
-    $url = sakuranime_backend_url() . $path;
+    $url = hutaonime_backend_url() . $path;
     // Batasi total waktu supaya PHP sempat membalas JSON berisi alasan galat. Tanpa batas ini backend yang
     // mati/lambat membuat hosting memutus lebih dulu dan pengunjung hanya melihat "HTTP 502" tanpa keterangan.
     $timeout = max(5, min($timeout, 28));
@@ -132,7 +132,7 @@ function sakuranime_http_json(string $method, string $path, ?array $payload = nu
         CURLOPT_HTTPHEADER => $headers,
         CURLOPT_USERAGENT => 'Hutaonime/2.0',
     ]);
-    sakuranime_apply_curl_tls($ch);
+    hutaonime_apply_curl_tls($ch);
     if ($body !== null) {
         curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
     }
@@ -172,9 +172,9 @@ function sakuranime_http_json(string $method, string $path, ?array $payload = nu
  * POST /api/v1/anilist.
  * @param array<string,mixed> $variables
  */
-function sakuranime_anilist(string $query, array $variables = []): array
+function hutaonime_anilist(string $query, array $variables = []): array
 {
-    return sakuranime_http_json('POST', '/api/v1/anilist', [
+    return hutaonime_http_json('POST', '/api/v1/anilist', [
         'query' => $query,
         'variables' => (object) $variables,
     ], 30);
@@ -182,16 +182,16 @@ function sakuranime_anilist(string $query, array $variables = []): array
 
 /**
  * Ubah link /api/v1/proxy milik backend menjadi proxy same-origin.
- * - Tidak membungkus dua kali (link yang sudah api/sakuranime-proxy.php dibiarkan).
+ * - Tidak membungkus dua kali (link yang sudah api/hutaonime-proxy.php dibiarkan).
  * - Tidak pernah menghasilkan link 127.0.0.1 / host backend ke browser.
  * - Hanya path persis /api/v1/proxy dari host backend (atau relatif) yang ditulis ulang.
  */
-function sakuranime_rewrite_proxy_urls(mixed $value, string $local = SAKURANIME_LOCAL_PROXY): mixed
+function hutaonime_rewrite_proxy_urls(mixed $value, string $local = HUTAONIME_LOCAL_PROXY): mixed
 {
     if (is_array($value)) {
         $out = [];
         foreach ($value as $k => $v) {
-            $out[$k] = sakuranime_rewrite_proxy_urls($v, $local);
+            $out[$k] = hutaonime_rewrite_proxy_urls($v, $local);
         }
         return $out;
     }
@@ -207,7 +207,7 @@ function sakuranime_rewrite_proxy_urls(mixed $value, string $local = SAKURANIME_
         return $value;
     }
     $path = (string) ($parts['path'] ?? '');
-    if ($path !== SAKURANIME_PROXY_PATH) {
+    if ($path !== HUTAONIME_PROXY_PATH) {
         return $value;
     }
     $host = strtolower((string) ($parts['host'] ?? ''));
@@ -224,7 +224,7 @@ function sakuranime_rewrite_proxy_urls(mixed $value, string $local = SAKURANIME_
 }
 
 /** Normalisasi satu Subtitle: url/URL -> url. */
-function sakuranime_norm_subtitle(mixed $s): ?array
+function hutaonime_norm_subtitle(mixed $s): ?array
 {
     if (!is_array($s)) {
         return null;
@@ -241,7 +241,7 @@ function sakuranime_norm_subtitle(mixed $s): ?array
 }
 
 /** Normalisasi Source dan tandai playable. */
-function sakuranime_norm_source(mixed $s): ?array
+function hutaonime_norm_source(mixed $s): ?array
 {
     if (!is_array($s)) {
         return null;
@@ -260,7 +260,7 @@ function sakuranime_norm_source(mixed $s): ?array
 
     $subs = [];
     foreach (is_array($s['subtitles'] ?? null) ? $s['subtitles'] : [] as $sub) {
-        $n = sakuranime_norm_subtitle($sub);
+        $n = hutaonime_norm_subtitle($sub);
         if ($n !== null) {
             $subs[] = $n;
         }
@@ -276,11 +276,11 @@ function sakuranime_norm_source(mixed $s): ?array
 }
 
 /** @return list<array<string,mixed>> */
-function sakuranime_norm_sources(mixed $list): array
+function hutaonime_norm_sources(mixed $list): array
 {
     $out = [];
     foreach (is_array($list) ? $list : [] as $s) {
-        $n = sakuranime_norm_source($s);
+        $n = hutaonime_norm_source($s);
         if ($n !== null) {
             $out[] = $n;
         }
@@ -289,7 +289,7 @@ function sakuranime_norm_sources(mixed $list): array
 }
 
 /** @return list<array{url:string,label:string}> */
-function sakuranime_norm_downloads(mixed $list): array
+function hutaonime_norm_downloads(mixed $list): array
 {
     $out = [];
     foreach (is_array($list) ? $list : [] as $d) {
@@ -300,7 +300,7 @@ function sakuranime_norm_downloads(mixed $list): array
     return $out;
 }
 
-function sakuranime_norm_skip(mixed $t): ?array
+function hutaonime_norm_skip(mixed $t): ?array
 {
     if (!is_array($t)) {
         return null;
@@ -317,9 +317,9 @@ function sakuranime_norm_skip(mixed $t): ?array
  * Normalisasi StreamResult dari backend (sudah-rewrite proxy dulu).
  * @param array<string,mixed> $raw
  */
-function sakuranime_norm_stream(array $raw): array
+function hutaonime_norm_stream(array $raw): array
 {
-    $raw = sakuranime_rewrite_proxy_urls($raw);
+    $raw = hutaonime_rewrite_proxy_urls($raw);
     $servers = [];
     foreach (is_array($raw['servers'] ?? null) ? $raw['servers'] : [] as $sv) {
         if (!is_array($sv)) {
@@ -329,8 +329,8 @@ function sakuranime_norm_stream(array $raw): array
             'name' => is_string($sv['name'] ?? null) ? $sv['name'] : '',
             'provider' => is_string($sv['provider'] ?? null) ? $sv['provider'] : '',
             'lang' => is_string($sv['lang'] ?? null) ? $sv['lang'] : '',
-            'sources' => sakuranime_norm_sources($sv['sources'] ?? []),
-            'downloads' => sakuranime_norm_downloads($sv['downloads'] ?? []),
+            'sources' => hutaonime_norm_sources($sv['sources'] ?? []),
+            'downloads' => hutaonime_norm_downloads($sv['downloads'] ?? []),
         ];
     }
     $qualities = [];
@@ -340,68 +340,68 @@ function sakuranime_norm_stream(array $raw): array
         }
     }
     return [
-        'sources' => sakuranime_norm_sources($raw['sources'] ?? []),
+        'sources' => hutaonime_norm_sources($raw['sources'] ?? []),
         // Header upstream tidak dikirim ke browser: proxy backend sudah menyegelnya di token k.
         'qualities' => $qualities,
         'servers' => $servers,
-        'downloads' => sakuranime_norm_downloads($raw['downloads'] ?? []),
-        'intro' => sakuranime_norm_skip($raw['intro'] ?? null),
-        'outro' => sakuranime_norm_skip($raw['outro'] ?? null),
+        'downloads' => hutaonime_norm_downloads($raw['downloads'] ?? []),
+        'intro' => hutaonime_norm_skip($raw['intro'] ?? null),
+        'outro' => hutaonime_norm_skip($raw['outro'] ?? null),
     ];
 }
 
-const SAKURANIME_MEDIA_FIELDS = 'id idMal title { romaji english native userPreferred } coverImage { large extraLarge color } bannerImage '
+const HUTAONIME_MEDIA_FIELDS = 'id idMal title { romaji english native userPreferred } coverImage { large extraLarge color } bannerImage '
     . 'episodes duration status format season seasonYear averageScore popularity genres description(asHtml: false) '
     . 'nextAiringEpisode { airingAt episode timeUntilAiring }';
 
 /** Field ringkas untuk baris relasi/rekomendasi. */
-const SAKURANIME_MINI_FIELDS = 'id title { romaji english userPreferred } coverImage { large color } format status episodes averageScore seasonYear isAdult';
+const HUTAONIME_MINI_FIELDS = 'id title { romaji english userPreferred } coverImage { large color } format status episodes averageScore seasonYear isAdult';
 
 /** Nilai enum yang diizinkan (daftar putih) untuk query browse. */
-const SAKURANIME_SORTS = ['TRENDING_DESC', 'POPULARITY_DESC', 'SCORE_DESC', 'START_DATE_DESC', 'UPDATED_AT_DESC', 'FAVOURITES_DESC', 'TITLE_ROMAJI', 'SEARCH_MATCH'];
-const SAKURANIME_FORMATS = ['TV', 'TV_SHORT', 'MOVIE', 'SPECIAL', 'OVA', 'ONA', 'MUSIC'];
-const SAKURANIME_STATUSES = ['RELEASING', 'FINISHED', 'NOT_YET_RELEASED', 'CANCELLED', 'HIATUS'];
-const SAKURANIME_SEASONS = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
+const HUTAONIME_SORTS = ['TRENDING_DESC', 'POPULARITY_DESC', 'SCORE_DESC', 'START_DATE_DESC', 'UPDATED_AT_DESC', 'FAVOURITES_DESC', 'TITLE_ROMAJI', 'SEARCH_MATCH'];
+const HUTAONIME_FORMATS = ['TV', 'TV_SHORT', 'MOVIE', 'SPECIAL', 'OVA', 'ONA', 'MUSIC'];
+const HUTAONIME_STATUSES = ['RELEASING', 'FINISHED', 'NOT_YET_RELEASED', 'CANCELLED', 'HIATUS'];
+const HUTAONIME_SEASONS = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
 
 /** Query trending. */
-function sakuranime_trending_query(): string
+function hutaonime_trending_query(): string
 {
-    return 'query SakuranimeTrending($page: Int, $perPage: Int) { Page(page: $page, perPage: $perPage) { '
-        . 'media(type: ANIME, sort: TRENDING_DESC, isAdult: false) { ' . SAKURANIME_MEDIA_FIELDS . ' } } }';
+    return 'query HutaonimeTrending($page: Int, $perPage: Int) { Page(page: $page, perPage: $perPage) { '
+        . 'media(type: ANIME, sort: TRENDING_DESC, isAdult: false) { ' . HUTAONIME_MEDIA_FIELDS . ' } } }';
 }
 
 /** Query pencarian sesuai MD. */
-function sakuranime_search_query(): string
+function hutaonime_search_query(): string
 {
-    return 'query SakuranimeSearch($page: Int, $perPage: Int, $search: String) { Page(page: $page, perPage: $perPage) { '
+    return 'query HutaonimeSearch($page: Int, $perPage: Int, $search: String) { Page(page: $page, perPage: $perPage) { '
         . 'pageInfo { total lastPage hasNextPage currentPage perPage } '
-        . 'media(type: ANIME, search: $search, sort: SEARCH_MATCH, isAdult: false) { ' . SAKURANIME_MEDIA_FIELDS . ' } } }';
+        . 'media(type: ANIME, search: $search, sort: SEARCH_MATCH, isAdult: false) { ' . HUTAONIME_MEDIA_FIELDS . ' } } }';
 }
 
 /** Query jelajah: urutan, genre, format, status, musim/tahun, dan pencarian (semua opsional). */
-function sakuranime_browse_query(): string
+function hutaonime_browse_query(): string
 {
-    return 'query SakuranimeBrowse($page: Int, $perPage: Int, $sort: [MediaSort], $genre: String, $format: MediaFormat, '
+    return 'query HutaonimeBrowse($page: Int, $perPage: Int, $sort: [MediaSort], $genre: String, $format: MediaFormat, '
         . '$status: MediaStatus, $search: String, $season: MediaSeason, $seasonYear: Int) { Page(page: $page, perPage: $perPage) { '
         . 'pageInfo { total lastPage hasNextPage currentPage perPage } '
         . 'media(type: ANIME, isAdult: false, sort: $sort, genre: $genre, format: $format, status: $status, search: $search, '
-        . 'season: $season, seasonYear: $seasonYear) { ' . SAKURANIME_MEDIA_FIELDS . ' } } }';
+        . 'season: $season, seasonYear: $seasonYear) { ' . HUTAONIME_MEDIA_FIELDS . ' } } }';
 }
 
 /** Query detail satu anime (info lengkap, relasi, rekomendasi). */
-function sakuranime_detail_query(): string
+function hutaonime_detail_query(): string
 {
-    return 'query SakuranimeDetail($id: Int) { Media(id: $id, type: ANIME) { ' . SAKURANIME_MEDIA_FIELDS . ' isAdult source '
+    return 'query HutaonimeDetail($id: Int) { Media(id: $id, type: ANIME) { ' . HUTAONIME_MEDIA_FIELDS . ' isAdult source '
         . 'trailer { id site } studios(isMain: true) { nodes { name } } synonyms '
         . 'startDate { year month day } endDate { year month day } '
-        . 'relations { edges { relationType(version: 2) node { ' . SAKURANIME_MINI_FIELDS . ' type } } } '
-        . 'recommendations(perPage: 12, sort: RATING_DESC) { nodes { mediaRecommendation { ' . SAKURANIME_MINI_FIELDS . ' } } } } }';
+        . 'relations { edges { relationType(version: 2) node { ' . HUTAONIME_MINI_FIELDS . ' type } } } '
+        . 'recommendations(perPage: 12, sort: RATING_DESC) { nodes { mediaRecommendation { ' . HUTAONIME_MINI_FIELDS . ' } } } } }';
 }
 
 /** Query jadwal tayang pada rentang waktu (unix detik). */
-function sakuranime_schedule_query(): string
+function hutaonime_schedule_query(): string
 {
-    return 'query SakuranimeSchedule($page: Int, $perPage: Int, $from: Int, $to: Int) { Page(page: $page, perPage: $perPage) { '
+    return 'query HutaonimeSchedule($page: Int, $perPage: Int, $from: Int, $to: Int) { Page(page: $page, perPage: $perPage) { '
         . 'pageInfo { hasNextPage currentPage } '
         . 'airingSchedules(airingAt_greater: $from, airingAt_lesser: $to, sort: TIME) { id episode airingAt '
         . 'media { id title { romaji english userPreferred } coverImage { large color } format isAdult averageScore } } } }';
@@ -412,7 +412,7 @@ function sakuranime_schedule_query(): string
  * @param array{ok:bool,status:int,data:?array,error:?string} $res
  * @return array{0:list<array>,1:?array,2:?string}
  */
-function sakuranime_extract_page(array $res): array
+function hutaonime_extract_page(array $res): array
 {
     if (!$res['ok']) {
         return [[], null, $res['error'] ?? 'AniList tidak tersedia'];
@@ -442,7 +442,7 @@ function sakuranime_extract_page(array $res): array
  * provider tidak terisi.
  * @param array<string,mixed> $sv
  */
-function sakuranime_is_anipm_server(array $sv): bool
+function hutaonime_is_anipm_server(array $sv): bool
 {
     $provider = strtolower(is_string($sv['provider'] ?? null) ? $sv['provider'] : '');
     if ($provider === 'anipm') {
@@ -455,7 +455,7 @@ function sakuranime_is_anipm_server(array $sv): bool
 /** Daftar trending untuk kompatibilitas halaman lain. */
 function ambil_daftar_streaming(): array
 {
-    [$media] = sakuranime_extract_page(sakuranime_anilist(sakuranime_trending_query(), ['page' => 1, 'perPage' => 24]));
+    [$media] = hutaonime_extract_page(hutaonime_anilist(hutaonime_trending_query(), ['page' => 1, 'perPage' => 24]));
     $out = [];
     foreach ($media as $m) {
         $t = is_array($m['title'] ?? null) ? $m['title'] : [];
@@ -479,7 +479,7 @@ function ambil_detail_streaming(string $id): ?array
     if (!ctype_digit($id)) {
         return null;
     }
-    $res = sakuranime_http_json('GET', '/api/v1/anime/' . rawurlencode($id), null, 30);
+    $res = hutaonime_http_json('GET', '/api/v1/anime/' . rawurlencode($id), null, 30);
     return $res['ok'] ? $res['data'] : null;
 }
 

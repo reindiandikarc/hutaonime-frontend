@@ -85,14 +85,14 @@
         mulaiTunggu();
     })();
     </script>
-    <link rel="stylesheet" href="<?= e($versi('assets/sakuranime.css')) ?>">
+    <link rel="stylesheet" href="<?= e($versi('assets/hutaonime.css')) ?>">
     <link rel="stylesheet" href="<?= e($versi('assets/konfirmasi.css')) ?>">
 </head>
 <body class="hal-streaming">
 <?= $isi ?>
 <script src="<?= e($versi('assets/konfirmasi.js')) ?>" defer></script>
 <script src="<?= e($versi('assets/hls.min.js')) ?>" defer></script>
-<script src="<?= e($versi('assets/sakuranime-subs.js')) ?>" defer></script>
-<script src="<?= e($versi('assets/sakuranime.js')) ?>" defer></script>
+<script src="<?= e($versi('assets/hutaonime-subs.js')) ?>" defer></script>
+<script src="<?= e($versi('assets/hutaonime.js')) ?>" defer></script>
 </body>
 </html>

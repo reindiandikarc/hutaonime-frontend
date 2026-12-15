@@ -1,14 +1,14 @@
 /* Hutaonime — UI bergaya Aniraku (aplikasi satu halaman, tanpa build).
    Routing lewat hash:  #/  #/search  #/trending  #/schedule  #/history  #/bookmarks
                         #/profile  #/anime/:id  #/watch/:id/:ep
-   Semua data dari api/sakuranime-stream.php (same-origin). hls.js dimuat terpisah. */
+   Semua data dari api/hutaonime-stream.php (same-origin). hls.js dimuat terpisah. */
 (() => {
   'use strict';
 
   const root = document.getElementById('sn-root');
   if (!root) return;
   const D = root.dataset;
-  const API = D.api || 'api/sakuranime-stream.php';
+  const API = D.api || 'api/hutaonime-stream.php';
   const BRAND = D.brand || 'Hutaonime';
 
   /* ------------------------------------------------------------------ util */
@@ -357,7 +357,7 @@
     el('div', { class: 'snBar', 'aria-hidden': 'true' }, el('i')));
   const spinnerBlock = (text) => el('div', { class: 'sn-boot', role: 'status' }, loaderNode(text));
   const errorBox = (msg, retry) => el('div', { class: 'errBox' }, el('p', { text: msg }), retry ? el('button', { class: 'btn', type: 'button', onclick: retry }, 'Coba lagi') : null,
-    el('p', { class: 'muted', style: 'margin-top:0.75rem;font-size:0.75rem', text: 'Pastikan backend Aniraku berjalan dan sakuranime_backend_url di config.local.php benar. Pengurus bisa membuka /api/sakuranime-tes.php untuk memeriksa sambungannya.' }));
+    el('p', { class: 'muted', style: 'margin-top:0.75rem;font-size:0.75rem', text: 'Pastikan backend Aniraku berjalan dan hutaonime_backend_url di config.local.php benar. Pengurus bisa membuka /api/hutaonime-tes.php untuk memeriksa sambungannya.' }));
   const skelGrid = (n = 12) => el('div', { class: 'cardGrid' }, Array.from({ length: n }, () => el('div', null, el('div', { class: 'skel', style: 'aspect-ratio:133/184' }), el('div', { class: 'skel', style: 'height:0.8rem;margin-top:0.6rem;width:80%' }))));
   const sectionHead = (kicker, title, right) => el('div', { class: 'sectionHead' }, el('div', null, kicker ? el('span', { class: 'sectionKicker', text: kicker }) : null, el('h2', { class: 'sectionTitle', text: title })), right || null);
 
@@ -999,7 +999,7 @@
 
     /* ----- Subtitle -----
        Sumber: (1) subtitle eksternal dari backend (SRT/ASS/VTT; dikonversi ke WebVTT oleh
-       sakuranime-subs.js karena <track> hanya paham WebVTT) dan (2) subtitle bawaan playlist HLS. */
+       hutaonime-subs.js karena <track> hanya paham WebVTT) dan (2) subtitle bawaan playlist HLS. */
     /* ----- Subtitle sebagai teks DOM -----
        Track dibuat mode 'hidden' (cue tetap dimuat, tidak digambar browser) lalu cue aktif ditulis ke
        .subOverlay. iPhone (tanpa fullscreen elemen) dan fullscreen native video memakai cue bawaan. */

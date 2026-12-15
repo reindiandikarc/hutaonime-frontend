@@ -27,12 +27,12 @@ app/
 
 public/
   api/
-    sakuranime-stream.php        Endpoint JSON same-origin untuk UI (aksi list/search/detail/dll)
-    sakuranime-proxy.php         Proxy media same-origin ke backend /api/v1/proxy
+    hutaonime-stream.php        Endpoint JSON same-origin untuk UI (aksi list/search/detail/dll)
+    hutaonime-proxy.php         Proxy media same-origin ke backend /api/v1/proxy
   assets/
-    sakuranime.js                Aplikasi frontend + player (tanpa bundler)
-    sakuranime.css               Gaya/tampilan
-    sakuranime-subs.js           Dukungan subtitle
+    hutaonime.js                Aplikasi frontend + player (tanpa bundler)
+    hutaonime.css               Gaya/tampilan
+    hutaonime-subs.js           Dukungan subtitle
     hls.min.js                   hls.js (bundled)
     hutao-avatar-kecil.jpg       Aset avatar contoh
 ```
@@ -40,11 +40,11 @@ public/
 ## Arsitektur singkat
 
 ```text
-Browser (sakuranime.js)
+Browser (hutaonime.js)
    │  fetch same-origin (CSP-friendly)
    ▼
-public/api/sakuranime-stream.php  ──►  app/streaming.php  ──►  Aniraku Backend (/api/v1/*)
-public/api/sakuranime-proxy.php   ──►  Aniraku Backend (/api/v1/proxy)  ──►  CDN/HLS upstream
+public/api/hutaonime-stream.php  ──►  app/streaming.php  ──►  Aniraku Backend (/api/v1/*)
+public/api/hutaonime-proxy.php   ──►  Aniraku Backend (/api/v1/proxy)  ──►  CDN/HLS upstream
 ```
 
 - UI **tidak** memanggil backend langsung; semua lewat endpoint same-origin di bawah `public/api/`.
@@ -62,12 +62,12 @@ public/api/sakuranime-proxy.php   ──►  Aniraku Backend (/api/v1/proxy)  �
 1. Salin folder `app/` dan `public/` ke proyek PHP Anda.
 2. Pastikan `app/streaming.php` dapat di-`require` oleh bootstrap aplikasi Anda.
 3. Pasang endpoint:
-   - `public/api/sakuranime-stream.php`
-   - `public/api/sakuranime-proxy.php`
+   - `public/api/hutaonime-stream.php`
+   - `public/api/hutaonime-proxy.php`
 4. Pasang aset:
-   - `public/assets/sakuranime.js`
-   - `public/assets/sakuranime.css`
-   - `public/assets/sakuranime-subs.js`
+   - `public/assets/hutaonime.js`
+   - `public/assets/hutaonime.css`
+   - `public/assets/hutaonime-subs.js`
    - `public/assets/hls.min.js`
 5. Render halaman streaming dengan layout `app/layout-streaming.php` dan konten `app/pages/streaming.php` (atau set `data-*` sesuai aplikasi Anda).
 
@@ -78,15 +78,15 @@ Atur lewat environment variable (prioritas tertinggi):
 ```bash
 export ANIRAKU_BACKEND_URL=http://127.0.0.1:43211
 # atau
-export SAKURANIME_BACKEND_URL=https://your-aniraku-backend.example
+export HUTAONIME_BACKEND_URL=https://your-aniraku-backend.example
 ```
 
 Fallback yang dibaca oleh `app/streaming.php` (berurutan):
-`SAKURANIME_BACKEND_URL` → `ANIRAKU_BACKEND_URL` → `config('sakuranime_backend_url')` → `config('aniraku_backend_url')` → `config('sakuranime.backend_url')` → `http://127.0.0.1:43211`.
+`HUTAONIME_BACKEND_URL` → `ANIRAKU_BACKEND_URL` → `config('hutaonime_backend_url')` → `config('aniraku_backend_url')` → `config('hutaonime.backend_url')` → `http://127.0.0.1:43211`.
 
-Pada shared hosting yang memblokir `putenv()`, Anda bisa mendefinisikan `$config['sakuranime_backend_url']` di berkas konfigurasi lokal (jangan di-commit).
+Pada shared hosting yang memblokir `putenv()`, Anda bisa mendefinisikan `$config['hutaonime_backend_url']` di berkas konfigurasi lokal (jangan di-commit).
 
-Opsional: `SAKURANIME_CAINFO` / `CURL_CA_BUNDLE` untuk path CA bundle custom.
+Opsional: `HUTAONIME_CAINFO` / `CURL_CA_BUNDLE` untuk path CA bundle custom.
 
 ## Kontrak API (same-origin)
 
@@ -102,7 +102,7 @@ Saat gagal:
 { "ok": false, "error": "pesan galat", "...": [] }
 ```
 
-### `GET public/api/sakuranime-stream.php?action=...`
+### `GET public/api/hutaonime-stream.php?action=...`
 
 | Action | Parameter | Respons sukses (ringkas) |
 |---|---|---|
@@ -151,9 +151,9 @@ Saat gagal:
 **StreamPayload** (diteruskan dari backend, URL media ditulis ulang ke proxy lokal):
 ```json
 {
-  "url": "api/sakuranime-proxy.php?url=...&k=...",
+  "url": "api/hutaonime-proxy.php?url=...&k=...",
   "type": "hls",
-  "subtitles": [{ "lang": "id", "url": "api/sakuranime-proxy.php?...", "label": "Indonesia" }],
+  "subtitles": [{ "lang": "id", "url": "api/hutaonime-proxy.php?...", "label": "Indonesia" }],
   "intro": { "start": 0, "end": 90 },
   "outro": { "start": 1290, "end": 1380 }
 }
@@ -161,7 +161,7 @@ Saat gagal:
 
 > Catatan: field bisa bertambah mengikuti respons backend; UI membaca field yang dikenal dan mengabaikan sisanya.
 
-### `GET/HEAD public/api/sakuranime-proxy.php`
+### `GET/HEAD public/api/hutaonime-proxy.php`
 
 Proxy media same-origin ke `{BACKEND}/api/v1/proxy`.
 
@@ -174,7 +174,7 @@ Proxy media same-origin ke `{BACKEND}/api/v1/proxy`.
 Contoh:
 
 ```text
-/api/sakuranime-proxy.php?url=https%3A%2F%2Fcdn.example%2Fvideo.m3u8&k=...
+/api/hutaonime-proxy.php?url=https%3A%2F%2Fcdn.example%2Fvideo.m3u8&k=...
 ```
 
 ## Catatan keamanan

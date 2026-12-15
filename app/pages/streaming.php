@@ -19,7 +19,7 @@ if ($akun && !empty($akun['foto'])) {
 $logoUrl = 'assets/logo-japan-amga.png';
 ?>
 <div id="sn-root" class="sn"
-    data-api="api/sakuranime-stream.php"
+    data-api="api/hutaonime-stream.php"
     data-anime-id="<?= e($animeId) ?>"
     data-brand="Hutaonime"
     data-logo="<?= e($logoUrl) ?>"
